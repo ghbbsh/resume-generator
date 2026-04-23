@@ -85,7 +85,7 @@ app.use(session({
     maxAge: config.session.maxAge,
     httpOnly: true,
     secure: config.app.env === 'production',
-    sameSite: config.app.env === 'production' ? 'none' : 'lax'
+    sameSite: 'lax'
   },
 }));
 
