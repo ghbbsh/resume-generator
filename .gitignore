@@ -57,7 +57,12 @@ coverage/
 *.tgz
 
 # dotenv environment variable files
-.env*
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
 
 # Next.js build output
 .next/
