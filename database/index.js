@@ -74,6 +74,15 @@ class StatementWrapper {
       }
     } catch (_) {}
 
+    // 写入后保存数据库到文件
+    if (changes > 0) {
+      try {
+        saveDatabase();
+      } catch (err) {
+        console.warn('保存数据库失败:', err.message);
+      }
+    }
+
     return { lastInsertRowid, changes };
   }
 
@@ -134,9 +143,10 @@ class DatabaseWrapper {
   }
 
   run(sql, params) {
+    let changes = 0;
     try {
       this.db.run(sql, params);
-      return { changes: this.db.getRowsModified() };
+      changes = this.db.getRowsModified();
     } catch (e) {
       // 尝试手动替换参数
       if (params && params.length > 0) {
@@ -148,11 +158,23 @@ class DatabaseWrapper {
           return `'${String(val).replace(/'/g, "''")}'`;
         });
         this.db.run(processed);
-        return { changes: this.db.getRowsModified() };
+        changes = this.db.getRowsModified();
+      } else {
+        this.db.run(sql);
+        changes = this.db.getRowsModified();
       }
-      this.db.run(sql);
-      return { changes: this.db.getRowsModified() };
     }
+
+    // 写入后保存数据库到文件
+    if (changes > 0) {
+      try {
+        saveDatabase();
+      } catch (err) {
+        console.warn('保存数据库失败:', err.message);
+      }
+    }
+
+    return { changes };
   }
 
   exec(sql) {
