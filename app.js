@@ -20,12 +20,21 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // 会话管理
+let sessionStore;
+if (config.app.env === 'production') {
+  // 生产环境使用内存存储（Render等无状态环境）
+  sessionStore = new session.MemoryStore();
+} else {
+  // 开发环境使用文件存储
+  sessionStore = new FileStore({ path: path.join(config.paths.data, 'sessions'), retries: 0 });
+}
+
 app.use(session({
-  store: new FileStore({ path: path.join(config.paths.data, 'sessions'), retries: 0 }),
+  store: sessionStore,
   secret: config.session.secret,
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: config.session.maxAge, httpOnly: true },
+  cookie: { maxAge: config.session.maxAge, httpOnly: true, secure: config.app.env === 'production' },
 }));
 
 // 视图引擎
@@ -96,16 +105,23 @@ app.use((err, req, res, _next) => {
 // ==================== 启动 ====================
 
 const { initDatabase } = require('./database');
-initDatabase().then(() => {
-  console.log('数据库初始化完成');
-}).catch(err => {
-  console.error('数据库初始化失败:', err);
-  process.exit(1);
-});
 
-app.listen(config.app.port, config.app.host, () => {
-  console.log(`${config.app.name} v${config.app.version} 已启动`);
-  console.log(`访问地址: http://${config.app.host}:${config.app.port}`);
-});
+// 启动服务器
+async function startServer() {
+  try {
+    await initDatabase();
+    console.log('数据库初始化完成');
+
+    app.listen(config.app.port, config.app.host, () => {
+      console.log(`${config.app.name} v${config.app.version} 已启动`);
+      console.log(`访问地址: http://${config.app.host}:${config.app.port}`);
+    });
+  } catch (err) {
+    console.error('启动失败:', err);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 module.exports = app;
