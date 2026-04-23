@@ -23,7 +23,9 @@ module.exports = {
 
   // 数据库配置
   database: {
-    path: path.join(__dirname, '..', 'data', 'resume_generator.db'),
+    path: process.env.NODE_ENV === 'production'
+      ? path.join(require('os').tmpdir(), 'resume_generator.db')
+      : path.join(__dirname, '..', 'data', 'resume_generator.db'),
   },
 
   // 文件路径
