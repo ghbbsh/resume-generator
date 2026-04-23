@@ -23,9 +23,10 @@ module.exports = {
 
   // 数据库配置
   database: {
-    path: process.env.NODE_ENV === 'production'
+    // 优先使用环境变量指定的路径
+    path: process.env.DATABASE_PATH || (process.env.NODE_ENV === 'production'
       ? path.join(require('os').tmpdir(), 'resume_generator.db')
-      : path.join(__dirname, '..', 'data', 'resume_generator.db'),
+      : path.join(__dirname, '..', 'data', 'resume_generator.db')),
   },
 
   // 文件路径
