@@ -11,7 +11,7 @@ module.exports = {
     name: '智能简历生成器',
     version: '1.0.0',
     port: parseInt(process.env.PORT) || 5000,
-    host: process.env.HOST || '127.0.0.1',
+    host: process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'),
     env: process.env.NODE_ENV || 'development',
   },
 
