@@ -172,8 +172,17 @@ class DatabaseWrapper {
  * 初始化数据库引擎
  */
 async function initDatabase() {
-  SQL = await initSqlJs();
-  getDatabase();
+  try {
+    console.log('正在初始化SQL.js...');
+    SQL = await initSqlJs();
+    console.log('SQL.js初始化成功');
+    getDatabase();
+    console.log('数据库连接已建立');
+  } catch (err) {
+    console.error('数据库初始化失败:', err);
+    console.error('错误详情:', err.message);
+    throw err; // 重新抛出错误以便上层处理
+  }
 }
 
 /**
@@ -182,14 +191,29 @@ async function initDatabase() {
 function getDatabase() {
   if (db) return db;
 
-  const dir = path.dirname(DB_PATH);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  try {
+    const dir = path.dirname(DB_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  } catch (err) {
+    console.warn(`无法创建目录 ${path.dirname(DB_PATH)}:`, err.message);
+    // 继续使用内存数据库
+  }
 
   let sqlDb;
-  if (fs.existsSync(DB_PATH)) {
-    const buffer = fs.readFileSync(DB_PATH);
-    sqlDb = new SQL.Database(buffer);
-  } else {
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      const buffer = fs.readFileSync(DB_PATH);
+      sqlDb = new SQL.Database(buffer);
+      console.log(`从文件加载数据库: ${DB_PATH}`);
+    } else {
+      sqlDb = new SQL.Database();
+      console.log('创建新的内存数据库');
+    }
+  } catch (err) {
+    console.warn(`无法从文件加载数据库 ${DB_PATH}:`, err.message);
+    console.warn('使用内存数据库');
     sqlDb = new SQL.Database();
   }
 
@@ -206,8 +230,18 @@ function getDatabase() {
  */
 function saveDatabase() {
   if (!db) return;
-  const data = db.export();
-  fs.writeFileSync(DB_PATH, Buffer.from(data));
+  try {
+    const data = db.export();
+    fs.writeFileSync(DB_PATH, Buffer.from(data));
+    console.log(`数据库已保存到: ${DB_PATH}`);
+  } catch (err) {
+    console.warn(`无法保存数据库到文件 ${DB_PATH}:`, err.message);
+    console.warn('数据库将在内存中运行，数据不会持久化');
+    // 在生产环境中，我们可以接受内存数据库
+    if (process.env.NODE_ENV !== 'production') {
+      throw err; // 在开发环境中抛出错误
+    }
+  }
 }
 
 /**

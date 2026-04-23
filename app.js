@@ -109,15 +109,23 @@ const { initDatabase } = require('./database');
 // 启动服务器
 async function startServer() {
   try {
+    console.log('正在启动服务器...');
+    console.log(`环境: ${config.app.env}`);
+    console.log(`主机: ${config.app.host}`);
+    console.log(`端口: ${config.app.port}`);
+
     await initDatabase();
     console.log('数据库初始化完成');
 
     app.listen(config.app.port, config.app.host, () => {
       console.log(`${config.app.name} v${config.app.version} 已启动`);
       console.log(`访问地址: http://${config.app.host}:${config.app.port}`);
+      console.log(`静态文件目录: ${path.join(__dirname, 'public')}`);
     });
   } catch (err) {
     console.error('启动失败:', err);
+    console.error('错误详情:', err.message);
+    console.error('错误堆栈:', err.stack);
     process.exit(1);
   }
 }
