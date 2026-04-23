@@ -23,7 +23,23 @@ app.use(express.urlencoded({ extended: true }));
 let sessionStore;
 if (config.app.env === 'production') {
   // 生产环境使用内存存储（Render等无状态环境）
-  sessionStore = new session.MemoryStore();
+  // 抑制MemoryStore生产环境警告
+  const MemoryStore = session.MemoryStore;
+  class ProductionMemoryStore extends MemoryStore {
+    constructor() {
+      super();
+      // 覆盖警告方法
+      this.on('warning', (warning) => {
+        // 在生产环境中忽略MemoryStore警告
+        if (warning && warning.message && warning.message.includes('MemoryStore')) {
+          console.log('忽略MemoryStore生产环境警告（Render无状态环境）');
+        } else {
+          console.warn('Session store warning:', warning);
+        }
+      });
+    }
+  }
+  sessionStore = new ProductionMemoryStore();
 } else {
   // 开发环境使用文件存储
   sessionStore = new FileStore({ path: path.join(config.paths.data, 'sessions'), retries: 0 });
