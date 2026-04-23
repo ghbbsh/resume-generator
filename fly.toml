@@ -1,0 +1,42 @@
+# Fly.io 应用配置
+app = "resume-generator"  # 应用名称，可以修改为唯一名称
+primary_region = "hkg"    # 主区域：香港，可选 sin（新加坡）、nrt（东京）等
+
+[build]
+  # 使用Heroku buildpacks构建Node.js应用
+  builder = "heroku/buildpacks:20"
+
+[env]
+  PORT = "8080"           # 应用监听的端口
+  NODE_ENV = "production"
+
+# 持久化卷配置 - 用于存储SQLite数据库文件
+[[mounts]]
+  source = "resume_data"  # 卷名称
+  destination = "/data"   # 挂载路径
+
+[[services]]
+  internal_port = 8080    # 内部端口，与上面PORT一致
+  protocol = "tcp"
+
+  # 并发连接限制
+  [services.concurrency]
+    hard_limit = 25
+    soft_limit = 20
+
+  # HTTP端口映射
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+
+  # HTTPS端口映射
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  # 健康检查
+  [[services.http_checks]]
+    interval = 10000      # 10秒检查一次
+    timeout = 2000       # 2秒超时
+    method = "GET"
+    path = "/api/health"  # 健康检查端点
