@@ -1,0 +1,58 @@
+<% locals.title = '注册'; %>
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <h3 class="text-center mb-4">注册</h3>
+          <div id="errorMsg" class="alert alert-danger d-none"></div>
+          <form id="registerForm">
+            <div class="mb-3">
+              <label class="form-label">用户名</label>
+              <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">邮箱</label>
+              <input type="email" name="email" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">姓名</label>
+              <input type="text" name="full_name" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">密码</label>
+              <input type="password" name="password" class="form-control" minlength="6" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">注册</button>
+          </form>
+          <div class="text-center mt-3">
+            <span class="text-muted">已有账号？</span>
+            <a href="/login">登录</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+  const errEl = document.getElementById('errorMsg');
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await res.json();
+    if (!res.ok) { errEl.textContent = result.error; errEl.classList.remove('d-none'); return; }
+    window.location.href = '/dashboard';
+  } catch (e) {
+    errEl.textContent = '网络错误，请重试';
+    errEl.classList.remove('d-none');
+  }
+});
+</script>

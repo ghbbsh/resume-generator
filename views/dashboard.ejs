@@ -1,0 +1,139 @@
+<% locals.title = '控制台'; %>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <i class="bi bi-file-earmark-text"></i> 智能简历生成器
+    </a>
+    <div class="d-flex align-items-center">
+      <span class="text-white me-3" id="userNameDisplay"></span>
+      <button class="btn btn-outline-light btn-sm" id="logoutBtn">退出</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid py-4">
+  <div class="row">
+    <!-- 侧边导航 -->
+    <div class="col-md-2">
+      <div class="nav flex-column nav-pills" role="tablist">
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button">
+          <i class="bi bi-speedometer2"></i> 概览
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-skills" type="button">
+          <i class="bi bi-collection"></i> 技能
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-experiences" type="button">
+          <i class="bi bi-briefcase"></i> 工作经验
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-projects" type="button">
+          <i class="bi bi-folder"></i> 项目
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-education" type="button">
+          <i class="bi bi-book"></i> 教育
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-jobs" type="button">
+          <i class="bi bi-file-text"></i> 岗位要求
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-resumes" type="button">
+          <i class="bi bi-file-earmark-check"></i> 简历
+        </button>
+      </div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="col-md-10">
+      <div class="tab-content">
+        <!-- 概览 -->
+        <div class="tab-pane fade show active" id="tab-overview">
+          <h4 class="mb-3">概览</h4>
+          <div class="row g-3 mb-4" id="statsCards">
+            <div class="col-md-3"><div class="card text-center p-3"><h5>技能</h5><h2 class="text-primary" id="stat-skills">-</h2></div></div>
+            <div class="col-md-3"><div class="card text-center p-3"><h5>工作经验</h5><h2 class="text-primary" id="stat-experiences">-</h2></div></div>
+            <div class="col-md-3"><div class="card text-center p-3"><h5>岗位要求</h5><h2 class="text-primary" id="stat-jobs">-</h2></div></div>
+            <div class="col-md-3"><div class="card text-center p-3"><h5>简历</h5><h2 class="text-primary" id="stat-resumes">-</h2></div></div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h5>快速开始</h5>
+              <ol class="mb-0">
+                <li>在 <strong>技能</strong> 中添加你的专业技能</li>
+                <li>填写 <strong>工作经验</strong> 和 <strong>项目</strong> 经历</li>
+                <li>录入 <strong>岗位要求</strong>（复制粘贴招聘描述）</li>
+                <li>进入 <strong>简历</strong> 页面，选择岗位一键生成</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- 技能管理 -->
+        <div class="tab-pane fade" id="tab-skills">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">技能管理</h4>
+            <button class="btn btn-primary btn-sm" onclick="showSkillForm()">+ 添加技能</button>
+          </div>
+          <div id="skillList" class="row g-3"></div>
+        </div>
+
+        <!-- 工作经验 -->
+        <div class="tab-pane fade" id="tab-experiences">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">工作经验</h4>
+            <button class="btn btn-primary btn-sm" onclick="showExperienceForm()">+ 添加</button>
+          </div>
+          <div id="experienceList"></div>
+        </div>
+
+        <!-- 项目 -->
+        <div class="tab-pane fade" id="tab-projects">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">项目经历</h4>
+            <button class="btn btn-primary btn-sm" onclick="showProjectForm()">+ 添加</button>
+          </div>
+          <div id="projectList"></div>
+        </div>
+
+        <!-- 教育 -->
+        <div class="tab-pane fade" id="tab-education">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">教育背景</h4>
+            <button class="btn btn-primary btn-sm" onclick="showEducationForm()">+ 添加</button>
+          </div>
+          <div id="educationList"></div>
+        </div>
+
+        <!-- 岗位要求 -->
+        <div class="tab-pane fade" id="tab-jobs">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">岗位要求</h4>
+            <button class="btn btn-primary btn-sm" onclick="showJobForm()">+ 添加岗位</button>
+          </div>
+          <div id="jobList"></div>
+        </div>
+
+        <!-- 简历 -->
+        <div class="tab-pane fade" id="tab-resumes">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">简历管理</h4>
+            <button class="btn btn-success btn-sm" onclick="showGenerateForm()">+ 生成简历</button>
+          </div>
+          <div id="resumeList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用模态框 -->
+<div class="modal fade" id="formModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="formModalTitle">表单</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="formModalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/main.js"></script>

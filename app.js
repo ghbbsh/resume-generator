@@ -1,0 +1,108 @@
+/**
+ * @file 应用主入口
+ * @description Express服务器配置、中间件注册、路由挂载
+ */
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const FileStore = require('session-file-store')(session);
+const config = require('./config');
+
+const app = express();
+
+// ==================== 中间件 ====================
+
+// 静态文件服务
+app.use(express.static(path.join(__dirname, 'public')));
+
+// 请求体解析
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// 会话管理
+app.use(session({
+  store: new FileStore({ path: path.join(config.paths.data, 'sessions'), retries: 0 }),
+  secret: config.session.secret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { maxAge: config.session.maxAge, httpOnly: true },
+}));
+
+// 视图引擎
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
+// 布局引擎
+const expressLayouts = require('express-ejs-layouts');
+app.use(expressLayouts);
+app.set('layout', 'layout');
+
+// ==================== 路由 ====================
+
+// 页面路由
+app.get('/', (req, res) => {
+  if (req.session.userId) return res.redirect('/dashboard');
+  res.render('index', { user: null });
+});
+
+app.get('/dashboard', (req, res) => {
+  if (!req.session.userId) return res.redirect('/login');
+  res.render('dashboard', { user: { id: req.session.userId } });
+});
+
+app.get('/login', (req, res) => {
+  if (req.session.userId) return res.redirect('/dashboard');
+  res.render('login', { user: null });
+});
+
+app.get('/register', (req, res) => {
+  if (req.session.userId) return res.redirect('/dashboard');
+  res.render('register', { user: null });
+});
+
+// API路由
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/skills', require('./routes/skills'));
+app.use('/api/experiences', require('./routes/experiences'));
+app.use('/api/projects', require('./routes/projects'));
+app.use('/api/education', require('./routes/education'));
+app.use('/api/jobs', require('./routes/jobs'));
+app.use('/api/resumes', require('./routes/resumes'));
+
+// API健康检查
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'healthy', version: '1.0.0' });
+});
+
+// ==================== 错误处理 ====================
+
+// 404
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: '接口不存在' });
+  }
+  res.status(404).render('error', { message: '页面未找到', user: null });
+});
+
+// 500
+app.use((err, req, res, _next) => {
+  console.error('服务器错误:', err);
+  if (req.path.startsWith('/api/')) {
+    return res.status(500).json({ error: '服务器内部错误' });
+  }
+  res.status(500).render('error', { message: '服务器内部错误', user: null });
+});
+
+// ==================== 启动 ====================
+
+const { initDatabase } = require('./database');
+initDatabase().then(() => {
+  console.log('数据库初始化完成');
+});
+
+app.listen(config.app.port, config.app.host, () => {
+  console.log(`${config.app.name} v${config.app.version} 已启动`);
+  console.log(`访问地址: http://${config.app.host}:${config.app.port}`);
+});
+
+module.exports = app;
