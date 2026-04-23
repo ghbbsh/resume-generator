@@ -191,10 +191,27 @@ async function initDatabase() {
 function getDatabase() {
   if (db) return db;
 
+  console.log(`数据库路径: ${DB_PATH}`);
+  console.log(`当前工作目录: ${process.cwd()}`);
+
   try {
     const dir = path.dirname(DB_PATH);
+    console.log(`检查目录: ${dir}`);
     if (!fs.existsSync(dir)) {
+      console.log(`目录不存在，创建目录: ${dir}`);
       fs.mkdirSync(dir, { recursive: true });
+      console.log(`目录创建成功`);
+    } else {
+      console.log(`目录已存在`);
+      // 检查目录权限
+      try {
+        const testFile = path.join(dir, '.test_write');
+        fs.writeFileSync(testFile, 'test');
+        fs.unlinkSync(testFile);
+        console.log(`目录可写`);
+      } catch (err) {
+        console.warn(`目录不可写:`, err.message);
+      }
     }
   } catch (err) {
     console.warn(`无法创建目录 ${path.dirname(DB_PATH)}:`, err.message);
@@ -203,23 +220,36 @@ function getDatabase() {
 
   let sqlDb;
   try {
+    console.log(`检查数据库文件是否存在: ${DB_PATH}`);
     if (fs.existsSync(DB_PATH)) {
-      const buffer = fs.readFileSync(DB_PATH);
-      sqlDb = new SQL.Database(buffer);
-      console.log(`从文件加载数据库: ${DB_PATH}`);
+      console.log(`数据库文件存在，尝试加载`);
+      try {
+        const stats = fs.statSync(DB_PATH);
+        console.log(`数据库文件大小: ${stats.size} 字节`);
+        const buffer = fs.readFileSync(DB_PATH);
+        console.log(`文件读取成功，大小: ${buffer.length} 字节`);
+        sqlDb = new SQL.Database(buffer);
+        console.log(`从文件加载数据库成功: ${DB_PATH}`);
+      } catch (readErr) {
+        console.error(`读取数据库文件失败:`, readErr.message);
+        throw readErr;
+      }
     } else {
+      console.log(`数据库文件不存在，创建新的内存数据库`);
       sqlDb = new SQL.Database();
-      console.log('创建新的内存数据库');
     }
   } catch (err) {
     console.warn(`无法从文件加载数据库 ${DB_PATH}:`, err.message);
+    console.warn('错误详情:', err);
     console.warn('使用内存数据库');
     sqlDb = new SQL.Database();
   }
 
   sqlDb.run('PRAGMA foreign_keys = ON');
   db = new DatabaseWrapper(sqlDb);
+  console.log(`初始化数据库表结构...`);
   initializeSchema();
+  console.log(`数据库表结构初始化完成`);
   saveDatabase();
 
   return db;
@@ -229,13 +259,27 @@ function getDatabase() {
  * 将数据库保存到文件
  */
 function saveDatabase() {
-  if (!db) return;
+  if (!db) {
+    console.log('saveDatabase: 数据库未初始化');
+    return;
+  }
   try {
+    console.log(`正在导出数据库数据...`);
     const data = db.export();
+    console.log(`数据库数据大小: ${data.length} 字节`);
+    console.log(`正在写入文件: ${DB_PATH}`);
     fs.writeFileSync(DB_PATH, Buffer.from(data));
     console.log(`数据库已保存到: ${DB_PATH}`);
+    // 验证文件是否写入成功
+    try {
+      const stats = fs.statSync(DB_PATH);
+      console.log(`文件保存验证: 大小 ${stats.size} 字节`);
+    } catch (verifyErr) {
+      console.warn(`无法验证保存的文件:`, verifyErr.message);
+    }
   } catch (err) {
     console.warn(`无法保存数据库到文件 ${DB_PATH}:`, err.message);
+    console.warn('错误堆栈:', err.stack);
     console.warn('数据库将在内存中运行，数据不会持久化');
     // 在生产环境中，我们可以接受内存数据库
     if (process.env.NODE_ENV !== 'production') {

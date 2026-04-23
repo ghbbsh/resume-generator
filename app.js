@@ -12,6 +12,25 @@ const app = express();
 
 // ==================== 中间件 ====================
 
+// 静态文件服务 - 放在最前面以确保静态文件请求不被其他中间件干扰
+app.use(express.static(path.join(__dirname, 'public'), {
+  etag: true,
+  lastModified: true,
+  setHeaders: (res, path) => {
+    // 设置缓存控制头
+    res.set('Cache-Control', 'public, max-age=3600');
+  }
+}));
+
+// 请求日志中间件（用于调试静态文件问题）
+app.use((req, res, next) => {
+  // 记录所有请求（除了健康检查，避免日志过多）
+  if (req.path !== '/api/health') {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path} - IP: ${req.ip}`);
+  }
+  next();
+});
+
 // CORS配置（允许凭证）
 app.use((req, res, next) => {
   const origin = req.headers.origin;
@@ -26,9 +45,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-
-// 静态文件服务
-app.use(express.static(path.join(__dirname, 'public')));
 
 // 请求体解析
 app.use(express.json());

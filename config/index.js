@@ -25,7 +25,7 @@ module.exports = {
   database: {
     // 优先使用环境变量指定的路径
     path: process.env.DATABASE_PATH || (process.env.NODE_ENV === 'production'
-      ? path.join(require('os').tmpdir(), 'resume_generator.db')
+      ? '/data/resume_generator.db'
       : path.join(__dirname, '..', 'data', 'resume_generator.db')),
   },
 
