@@ -12,6 +12,21 @@ const app = express();
 
 // ==================== 中间件 ====================
 
+// CORS配置（允许凭证）
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.header('Access-Control-Allow-Origin', origin);
+  }
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 // 静态文件服务
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -50,8 +65,18 @@ app.use(session({
   secret: config.session.secret,
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: config.session.maxAge, httpOnly: true, secure: config.app.env === 'production' },
+  cookie: {
+    maxAge: config.session.maxAge,
+    httpOnly: true,
+    secure: config.app.env === 'production',
+    sameSite: config.app.env === 'production' ? 'none' : 'lax'
+  },
 }));
+
+// 信任代理（Render等平台需要）
+if (config.app.env === 'production') {
+  app.set('trust proxy', 1);
+}
 
 // 视图引擎
 app.set('view engine', 'ejs');

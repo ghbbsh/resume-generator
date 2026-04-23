@@ -31,20 +31,42 @@
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target;
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalText = submitBtn.textContent;
   const data = Object.fromEntries(new FormData(form));
   const errEl = document.getElementById('errorMsg');
+
+  // 重置错误显示
+  errEl.classList.add('d-none');
+  errEl.textContent = '';
+  submitBtn.disabled = true;
+  submitBtn.textContent = '登录中...';
+
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
+      credentials: 'include' // 确保发送和接收cookies
     });
     const result = await res.json();
-    if (!res.ok) { errEl.textContent = result.error; errEl.classList.remove('d-none'); return; }
+
+    if (!res.ok) {
+      errEl.textContent = result.error || result.message || '登录失败';
+      errEl.classList.remove('d-none');
+      console.error('登录错误:', result);
+      return;
+    }
+
+    console.log('登录成功，重定向到仪表板');
     window.location.href = '/dashboard';
-  } catch (e) {
-    errEl.textContent = '网络错误，请重试';
+  } catch (error) {
+    console.error('网络错误:', error);
+    errEl.textContent = '网络错误，请检查控制台或重试';
     errEl.classList.remove('d-none');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalText;
   }
 });
 </script>
